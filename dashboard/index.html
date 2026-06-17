@@ -1,0 +1,655 @@
+cat > /mnt/user-data/outputs/index.html << 'ENDOFFILE'
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Pitch & Connect Intel</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{background:#080b12;color:#e8eaf0;font-family:'Inter','Segoe UI',sans-serif;min-height:100vh}
+  :root{--accent:#f97316;--surface:#0e1320;--card:#121826;--border:#1a2235;--muted:#6b7d9e}
+
+  /* SIDEBAR */
+  .sidebar{position:fixed;left:0;top:0;bottom:0;width:210px;background:var(--surface);border-right:1px solid var(--border);display:flex;flex-direction:column;z-index:10}
+  .logo{padding:18px 16px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:10px}
+  .logo-icon{width:34px;height:34px;background:linear-gradient(135deg,#f97316,#ec4899);border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:18px;flex-shrink:0}
+  .logo-text p{margin:0;font-size:12px;font-weight:800}
+  .logo-text span{font-size:9px;color:var(--muted);letter-spacing:.8px;text-transform:uppercase}
+  nav{padding:10px 8px;flex:1}
+  .nav-btn{width:100%;display:flex;align-items:center;gap:10px;background:none;border:1px solid transparent;border-radius:8px;padding:10px 12px;color:var(--muted);cursor:pointer;font-size:13px;font-weight:500;margin-bottom:3px;text-align:left;transition:all .15s;font-family:inherit}
+  .nav-btn.active{background:rgba(249,115,22,.1);border-color:rgba(249,115,22,.3);color:#f97316;font-weight:700}
+  .nav-btn:hover:not(.active){background:rgba(255,255,255,.04);color:#e8eaf0}
+  .sidebar-footer{padding:14px;border-top:1px solid var(--border)}
+  .status-dot{width:7px;height:7px;border-radius:50%;background:#22c55e;display:inline-block}
+  .refresh-btn{width:100%;background:none;border:1px solid var(--border);color:var(--muted);border-radius:6px;padding:5px 0;font-size:11px;cursor:pointer;margin-top:8px;font-family:inherit}
+  .refresh-btn:hover{background:rgba(255,255,255,.04);color:#e8eaf0}
+
+  /* MAIN */
+  .main{margin-left:210px;padding:28px;min-height:100vh}
+  .page{display:none}.page.active{display:block}
+  h1{font-size:22px;font-weight:800;margin-bottom:4px}
+  .subtitle{color:var(--muted);font-size:13px;margin-bottom:24px}
+
+  /* KPI GRID */
+  .kpi-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-bottom:24px}
+  .kpi{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:18px}
+  .kpi-header{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:6px}
+  .kpi-label{font-size:10px;color:var(--muted);letter-spacing:.4px;text-transform:uppercase;line-height:1.4;max-width:80px}
+  .kpi-val{font-size:30px;font-weight:800;font-family:monospace}
+
+  /* CARDS GRID */
+  .two-col{display:grid;grid-template-columns:3fr 2fr;gap:20px}
+  .card{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:20px}
+  .card h3{font-size:14px;font-weight:700;margin-bottom:16px}
+
+  /* TOP LIST */
+  .top-item{display:flex;justify-content:space-between;align-items:center;padding:11px 0;border-bottom:1px solid var(--border);cursor:pointer}
+  .top-item:last-child{border-bottom:none}
+  .top-item:hover .top-name{color:#f97316}
+  .top-name{font-size:13px;font-weight:700;transition:color .15s}
+  .top-sub{font-size:11px;color:var(--muted);margin-top:2px}
+
+  /* SECTOR BAR */
+  .sector-item{margin-bottom:12px}
+  .sector-label{display:flex;justify-content:space-between;font-size:12px;margin-bottom:4px}
+  .bar-bg{height:4px;background:#1a2235;border-radius:2px}
+  .bar-fill{height:4px;background:#f97316;border-radius:2px;transition:width .5s ease}
+
+  /* TABLE */
+  .toolbar{display:flex;gap:10px;margin-bottom:16px;flex-wrap:wrap;align-items:center}
+  .search-input{background:var(--card);border:1px solid var(--border);color:#e8eaf0;border-radius:8px;padding:8px 14px;font-size:13px;outline:none;min-width:200px;font-family:inherit}
+  .search-input:focus{border-color:rgba(249,115,22,.5)}
+  select.filter{background:var(--card);border:1px solid var(--border);color:#e8eaf0;border-radius:8px;padding:8px 12px;font-size:13px;cursor:pointer;font-family:inherit;outline:none}
+  .btn{border:none;border-radius:8px;padding:8px 16px;cursor:pointer;font-size:12px;font-weight:700;font-family:inherit;transition:all .15s}
+  .btn-accent{background:#f97316;color:#fff}
+  .btn-accent:hover{background:#ea6c0a}
+  .btn-ghost{background:var(--card);border:1px solid var(--border);color:#e8eaf0}
+  .btn-ghost:hover{background:rgba(255,255,255,.06)}
+  .btn-purple{background:#1a0a3a;border:1px solid rgba(168,85,247,.3);color:#a855f7}
+
+  table{width:100%;border-collapse:collapse}
+  thead tr{border-bottom:1px solid var(--border)}
+  th{padding:12px 16px;text-align:left;font-size:10px;color:var(--muted);font-weight:700;letter-spacing:.8px;text-transform:uppercase}
+  tbody tr{border-bottom:1px solid var(--border);cursor:pointer;transition:background .15s}
+  tbody tr:hover{background:rgba(255,255,255,.05)}
+  td{padding:12px 16px;font-size:13px}
+  .td-main{font-weight:700}
+  .td-sub{font-size:11px;color:var(--muted);margin-top:2px}
+  .tag{background:#1a2235;border-radius:5px;padding:3px 8px;font-size:11px}
+  .empty{text-align:center;padding:48px;color:var(--muted)}
+
+  /* BADGE */
+  .badge{border-radius:6px;padding:2px 10px;font-size:11px;font-weight:700;white-space:nowrap;border:1px solid}
+
+  /* SCORE RING */
+  .ring-wrap{display:flex;flex-direction:column;align-items:center}
+
+  /* MODAL */
+  .modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,.7);z-index:100;display:none;align-items:center;justify-content:center}
+  .modal-overlay.open{display:flex}
+  .modal{background:var(--card);border:1px solid var(--border);border-radius:16px;width:min(700px,96vw);max-height:92vh;overflow-y:auto;padding:32px;box-shadow:0 32px 80px rgba(0,0,0,.6)}
+  .modal-header{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:24px}
+  .modal-close{background:none;border:none;color:var(--muted);cursor:pointer;font-size:20px;padding:4px;line-height:1}
+  .modal-tag{color:#f97316;font-size:11px;font-weight:700;letter-spacing:2px;text-transform:uppercase;margin-bottom:6px}
+  .modal-title{font-size:22px;font-weight:800}
+  .modal-sub{color:var(--muted);font-size:14px;margin-top:4px}
+  .info-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:20px}
+  .info-cell{background:#0e1320;border-radius:8px;padding:10px 14px}
+  .info-label{font-size:10px;color:var(--muted);margin-bottom:3px}
+  .info-val{font-size:13px;word-break:break-all}
+  .scores-box{background:#0e1320;border-radius:10px;padding:16px;margin-bottom:16px}
+  .scores-title{font-size:11px;font-weight:700;color:var(--muted);letter-spacing:1.5px;text-transform:uppercase;margin-bottom:12px}
+  .score-row{margin-bottom:10px}
+  .score-label-row{display:flex;justify-content:space-between;margin-bottom:4px;font-size:12px}
+  .score-bar-bg{height:4px;background:#1a2235;border-radius:2px;overflow:hidden}
+  .score-bar-fill{height:100%;border-radius:2px;transition:width .5s}
+  .ai-resume{margin-top:12px;font-size:12px;color:var(--muted);font-style:italic;border-top:1px solid var(--border);padding-top:10px}
+  .status-box{background:#0e1320;border-radius:10px;padding:16px;margin-bottom:20px}
+  .notes-text{font-size:13px;line-height:1.6;margin-top:8px}
+  .modal-actions{display:flex;gap:10px}
+  .btn-danger{background:#1a0a0a;border:1px solid rgba(239,68,68,.3);color:#ef4444;border-radius:8px;padding:11px 0;font-weight:600;font-size:13px;cursor:pointer;flex:1;font-family:inherit}
+
+  /* SCAN PAGE */
+  .scan-grid{display:grid;grid-template-columns:1fr 1fr;gap:20px;margin-bottom:20px}
+  .log-box{background:#080b12;border-radius:8px;padding:12px;height:200px;overflow-y:auto;font-family:monospace;font-size:11px;line-height:1.9}
+  .log-ok{color:#22c55e}.log-err{color:#ef4444}.log-info{color:#6b7d9e}.log-accent{color:#f97316}
+  .source-item{display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-bottom:1px solid var(--border)}
+  .source-status{font-size:10px;font-weight:700;padding:2px 8px;border-radius:4px}
+  .s-active{background:#052e16;color:#22c55e}
+  .s-soon{background:#1c1400;color:#eab308}
+
+  /* SPINNER */
+  .spinner{width:18px;height:18px;border:2px solid #1a2235;border-top:2px solid #f97316;border-radius:50%;animation:spin .7s linear infinite;display:inline-block}
+  @keyframes spin{to{transform:rotate(360deg)}}
+
+  /* TOAST */
+  .toast{position:fixed;bottom:24px;right:24px;z-index:999;background:var(--card);border-radius:10px;padding:12px 20px;font-size:13px;font-weight:600;box-shadow:0 8px 32px rgba(0,0,0,.5);display:none;align-items:center;gap:10px}
+  .toast.show{display:flex}
+
+  /* STAT BADGE */
+  .stat-row{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
+</style>
+</head>
+<body>
+
+<!-- SIDEBAR -->
+<div class="sidebar">
+  <div class="logo">
+    <div class="logo-icon">⚡</div>
+    <div class="logo-text">
+      <p>Pitch & Connect</p>
+      <span>Intel System</span>
+    </div>
+  </div>
+  <nav>
+    <button class="nav-btn active" onclick="showPage('dashboard',this)">◼ Dashboard</button>
+    <button class="nav-btn" onclick="showPage('crm',this)">◈ CRM Projets</button>
+    <button class="nav-btn" onclick="showPage('scan',this)">◉ Scan IA</button>
+    <button class="nav-btn" onclick="setShowAdd(true)">＋ Ajouter projet</button>
+  </nav>
+  <div class="sidebar-footer">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">
+      <span style="font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:.8px">Base de données</span>
+      <span class="status-dot" id="dbDot"></span>
+    </div>
+    <p style="font-size:11px;color:var(--muted)" id="sideStats">Chargement...</p>
+    <button class="refresh-btn" onclick="loadProjects()">↻ Actualiser</button>
+  </div>
+</div>
+
+<!-- MAIN -->
+<div class="main">
+
+  <!-- DASHBOARD -->
+  <div class="page active" id="page-dashboard">
+    <h1>Tableau de bord</h1>
+    <p class="subtitle" id="dateLabel"></p>
+    <div class="kpi-grid" id="kpiGrid">
+      <div class="kpi"><div class="kpi-header"><span class="kpi-label">Total projets</span><span>◼</span></div><div class="kpi-val" id="kTotal" style="color:#e8eaf0">—</div></div>
+      <div class="kpi"><div class="kpi-header"><span class="kpi-label">Aujourd'hui</span><span style="color:#22c55e">◉</span></div><div class="kpi-val" id="kToday" style="color:#22c55e">—</div></div>
+      <div class="kpi"><div class="kpi-header"><span class="kpi-label">Prioritaires</span><span style="color:#a855f7">★</span></div><div class="kpi-val" id="kPrio" style="color:#a855f7">—</div></div>
+      <div class="kpi"><div class="kpi-header"><span class="kpi-label">À contacter</span><span style="color:#eab308">◈</span></div><div class="kpi-val" id="kContact" style="color:#eab308">—</div></div>
+      <div class="kpi"><div class="kpi-header"><span class="kpi-label">En discussion</span><span style="color:#3b82f6">↗</span></div><div class="kpi-val" id="kDisc" style="color:#3b82f6">—</div></div>
+      <div class="kpi"><div class="kpi-header"><span class="kpi-label">Score moyen</span><span style="color:#f97316">⊕</span></div><div class="kpi-val" id="kAvg" style="color:#f97316">—</div></div>
+    </div>
+    <div class="two-col">
+      <div class="card">
+        <h3>🏆 Top opportunités</h3>
+        <div id="topList"><div class="empty">Chargement...</div></div>
+      </div>
+      <div class="card">
+        <h3>📊 Par secteur</h3>
+        <div id="sectorChart"></div>
+        <h3 style="margin-top:20px;margin-bottom:12px">Par statut</h3>
+        <div id="statutChart"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- CRM -->
+  <div class="page" id="page-crm">
+    <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:4px">
+      <h1>CRM Projets</h1>
+      <div style="display:flex;gap:10px;flex-wrap:wrap">
+        <button class="btn btn-ghost" onclick="exportCSV('prospection')">📋 Export Prospection</button>
+        <button class="btn btn-accent" onclick="exportCSV('complet')">📊 Export CRM complet</button>
+        <button class="btn btn-purple" onclick="setShowAdd(true)">＋ Ajouter</button>
+      </div>
+    </div>
+    <p class="subtitle" id="crmCount">— projets</p>
+    <div class="toolbar">
+      <input class="search-input" placeholder="🔍 Rechercher..." oninput="filterProjects()" id="searchInput"/>
+      <select class="filter" onchange="filterProjects()" id="filterStatut">
+        <option value="">Tous les statuts</option>
+        <option value="nouveau">Nouveau</option>
+        <option value="contacter">À contacter</option>
+        <option value="discussion">En discussion</option>
+        <option value="prioritaire">Prioritaire P&C</option>
+        <option value="archive">Archivé</option>
+      </select>
+      <select class="filter" onchange="filterProjects()" id="filterSector">
+        <option value="">Tous les secteurs</option>
+        <option>Agritech</option><option>Fintech</option><option>Edtech</option>
+        <option>Healthtech</option><option>Logistique</option><option>E-commerce</option>
+        <option>Énergie</option><option>Cleantech</option><option>SaaS B2B</option><option>Autre</option>
+      </select>
+      <select class="filter" onchange="filterProjects()" id="sortKey">
+        <option value="score">↓ Score IA</option>
+        <option value="date">↓ Date</option>
+        <option value="alpha">A→Z</option>
+      </select>
+    </div>
+    <div class="card" style="padding:0;overflow:hidden">
+      <table>
+        <thead><tr>
+          <th>Entreprise</th><th>Contact</th><th>Domaine</th>
+          <th>Score IA</th><th>Statut</th><th>Date</th><th></th>
+        </tr></thead>
+        <tbody id="crmTable"></tbody>
+      </table>
+      <div id="crmEmpty" class="empty" style="display:none">Aucun projet trouvé</div>
+    </div>
+  </div>
+
+  <!-- SCAN -->
+  <div class="page" id="page-scan">
+    <h1>Scan IA</h1>
+    <p class="subtitle">Détection automatique — tourne toutes les 6h sur Render</p>
+    <div class="scan-grid">
+      <div class="card">
+        <h3>Lancer un scan manuel</h3>
+        <p style="color:var(--muted);font-size:13px;margin-bottom:16px;line-height:1.7">
+          Le scan automatique tourne toutes les 6h.<br/>
+          Tu peux aussi en lancer un manuellement ici.
+        </p>
+        <button class="btn btn-accent" style="width:100%;padding:12px 0;font-size:14px" onclick="launchScan()" id="scanBtn">
+          ▶ Lancer le scan maintenant
+        </button>
+        <div class="log-box" id="scanLog" style="margin-top:16px">
+          <span style="color:var(--muted)">En attente de scan...</span>
+        </div>
+      </div>
+      <div class="card">
+        <h3>Sources surveillées</h3>
+        <div id="sourcesList"></div>
+      </div>
+    </div>
+    <div class="card">
+      <h3>URL du backend Render</h3>
+      <div style="background:#080b12;border-radius:8px;padding:14px;font-family:monospace;font-size:12px;color:#93c5fd;display:flex;justify-content:space-between;align-items:center">
+        <span id="apiUrl">https://pitch-connect-intel.onrender.com</span>
+        <button class="btn btn-ghost" style="font-size:11px;padding:4px 10px" onclick="copyApi()">📋 Copier</button>
+      </div>
+      <p style="color:var(--muted);font-size:12px;margin-top:10px">
+        ✅ <strong style="color:#22c55e">/health</strong> — Statut du serveur<br/>
+        ✅ <strong style="color:#22c55e">/scan</strong> — Lancer un scan manuel<br/>
+        ✅ <strong style="color:#22c55e">/</strong> — Info API
+      </p>
+    </div>
+  </div>
+
+</div>
+
+<!-- MODAL PROJET -->
+<div class="modal-overlay" id="modalOverlay" onclick="closeModal(event)">
+  <div class="modal" id="modalContent"></div>
+</div>
+
+<!-- MODAL AJOUT -->
+<div class="modal-overlay" id="addOverlay" onclick="closeAdd(event)">
+  <div class="modal">
+    <div class="modal-header">
+      <div><h2 class="modal-title">Nouveau projet</h2><p class="modal-sub">Gemini va scorer automatiquement</p></div>
+      <button class="modal-close" onclick="setShowAdd(false)">✕</button>
+    </div>
+    <div id="addForm"></div>
+  </div>
+</div>
+
+<!-- TOAST -->
+<div class="toast" id="toast"><span id="toastIcon"></span><span id="toastMsg"></span></div>
+
+<script>
+const API = "https://pitch-connect-intel.onrender.com";
+const SUPA_URL = "https://jyvkhihnnoopdoxnwjjx.supabase.co";
+const SUPA_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imp5dmtoaWhubm9vcGRveG53amp4Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODE1NDY2ODIsImV4cCI6MjA5NzEyMjY4Mn0.a0DW8Vkq0n4LfX6W57uIaJj4ymjd--xmlYgt2lMHrJQ";
+
+let allProjects = [];
+let filteredProjects = [];
+
+const STATUSES = {
+  nouveau:     {label:"Nouveau",        color:"#22c55e", bg:"#052e16"},
+  contacter:   {label:"À contacter",    color:"#eab308", bg:"#1c1400"},
+  discussion:  {label:"En discussion",  color:"#3b82f6", bg:"#0c1a2e"},
+  prioritaire: {label:"Prioritaire P&C",color:"#a855f7", bg:"#1a0533"},
+  archive:     {label:"Archivé",        color:"#6b7280", bg:"#111"},
+};
+
+function calcGlobal(p){
+  return Math.round((+(p.score_innovation||5))*2.5+(+(p.score_marche||5))*2.5+(+(p.score_maturite||5))*2+(+(p.score_financement||5))*3);
+}
+
+function badge(statut){
+  const s=STATUSES[statut]||STATUSES.nouveau;
+  return `<span class="badge" style="background:${s.bg};color:${s.color};border-color:${s.color}44">${s.label}</span>`;
+}
+
+function scoreRing(val,size=42){
+  const color=val>=75?"#a855f7":val>=60?"#3b82f6":val>=45?"#eab308":"#6b7d9e";
+  const r=18,c=size/2,circ=2*Math.PI*r;
+  return `<svg width="${size}" height="${size}">
+    <circle cx="${c}" cy="${c}" r="${r}" fill="none" stroke="#1a2235" stroke-width="3.5"/>
+    <circle cx="${c}" cy="${c}" r="${r}" fill="none" stroke="${color}" stroke-width="3.5"
+      stroke-dasharray="${(val/100)*circ} ${circ}" stroke-linecap="round"
+      transform="rotate(-90 ${c} ${c})"/>
+    <text x="${c}" y="${c+4}" text-anchor="middle" fill="${color}" font-size="11"
+      font-weight="700" font-family="monospace">${val}</text>
+  </svg>`;
+}
+
+// ── Supabase fetch ──
+async function sbFetch(path,opts={}){
+  const res=await fetch(`${SUPA_URL}/rest/v1/${path}`,{
+    headers:{apikey:SUPA_KEY,Authorization:`Bearer ${SUPA_KEY}`,"Content-Type":"application/json",Prefer:"return=representation",...(opts.headers||{})},
+    ...opts
+  });
+  const text=await res.text();
+  return text?JSON.parse(text):[];
+}
+
+// ── Load projects ──
+async function loadProjects(){
+  try{
+    const data=await sbFetch("projects?order=created_at.desc&limit=500");
+    allProjects=Array.isArray(data)?data:[];
+    document.getElementById("dbDot").style.background="#22c55e";
+    document.getElementById("sideStats").textContent=`${allProjects.length} projets · moy. ${avgScore()}/100`;
+    renderDashboard();
+    renderTable();
+  }catch(e){
+    document.getElementById("dbDot").style.background="#ef4444";
+    showToast("Erreur connexion Supabase","error");
+  }
+}
+
+function avgScore(){
+  if(!allProjects.length) return 0;
+  return Math.round(allProjects.reduce((s,p)=>s+calcGlobal(p),0)/allProjects.length);
+}
+
+// ── Dashboard ──
+function renderDashboard(){
+  const today=new Date().toISOString().split("T")[0];
+  document.getElementById("dateLabel").textContent=new Date().toLocaleDateString("fr-FR",{weekday:"long",day:"numeric",month:"long",year:"numeric"});
+  document.getElementById("kTotal").textContent=allProjects.length;
+  document.getElementById("kToday").textContent=allProjects.filter(p=>p.date_detection===today||p.created_at?.startsWith(today)).length;
+  document.getElementById("kPrio").textContent=allProjects.filter(p=>p.statut==="prioritaire").length;
+  document.getElementById("kContact").textContent=allProjects.filter(p=>p.statut==="contacter").length;
+  document.getElementById("kDisc").textContent=allProjects.filter(p=>p.statut==="discussion").length;
+  document.getElementById("kAvg").textContent=avgScore();
+
+  // Top list
+  const top=[...allProjects].sort((a,b)=>calcGlobal(b)-calcGlobal(a)).slice(0,5);
+  document.getElementById("topList").innerHTML=top.length?top.map(p=>`
+    <div class="top-item" onclick="openModal(${p.id||"'"+p.id+"'"})">
+      <div><div class="top-name">${p.entreprise||"—"}</div><div class="top-sub">${p.domaine||"—"} · ${p.ville||"—"}</div></div>
+      <div style="display:flex;align-items:center;gap:10px">${badge(p.statut)}${scoreRing(calcGlobal(p),40)}</div>
+    </div>`).join(""):`<div class="empty">Aucun projet — lance un scan !</div>`;
+
+  // Sectors
+  const sectors=["Agritech","Fintech","Edtech","Healthtech","Logistique","E-commerce","Énergie","Cleantech","SaaS B2B","Autre"];
+  const sData=sectors.map(s=>({s,n:allProjects.filter(p=>p.domaine===s).length})).filter(x=>x.n>0).sort((a,b)=>b.n-a.n);
+  document.getElementById("sectorChart").innerHTML=sData.map(({s,n})=>{
+    const pct=Math.round((n/allProjects.length)*100);
+    return `<div class="sector-item"><div class="sector-label"><span>${s}</span><span style="color:var(--muted)">${n} (${pct}%)</span></div>
+    <div class="bar-bg"><div class="bar-fill" style="width:${pct}%"></div></div></div>`;
+  }).join("")||"<p style='color:var(--muted);font-size:13px'>Aucune donnée</p>";
+
+  // Statuts
+  document.getElementById("statutChart").innerHTML=Object.entries(STATUSES).map(([k,s])=>{
+    const n=allProjects.filter(p=>p.statut===k).length;
+    if(!n) return "";
+    return `<div class="stat-row">${badge(k)}<span style="font-size:13px;font-weight:700;font-family:monospace">${n}</span></div>`;
+  }).join("");
+}
+
+// ── Table CRM ──
+function filterProjects(){
+  const q=document.getElementById("searchInput").value.toLowerCase();
+  const st=document.getElementById("filterStatut").value;
+  const sec=document.getElementById("filterSector").value;
+  const sort=document.getElementById("sortKey").value;
+  filteredProjects=allProjects
+    .filter(p=>!st||p.statut===st)
+    .filter(p=>!sec||p.domaine===sec)
+    .filter(p=>!q||[p.nom,p.prenom,p.entreprise,p.domaine,p.ville].join(" ").toLowerCase().includes(q))
+    .sort((a,b)=>sort==="score"?calcGlobal(b)-calcGlobal(a):sort==="date"?new Date(b.created_at)-new Date(a.created_at):(a.entreprise||"").localeCompare(b.entreprise||""));
+  renderTable();
+}
+
+function renderTable(){
+  filteredProjects=[...allProjects];
+  filterProjects();
+  const tbody=document.getElementById("crmTable");
+  document.getElementById("crmCount").textContent=`${filteredProjects.length} projet${filteredProjects.length!==1?"s":""} affiché${filteredProjects.length!==1?"s":""}`;
+  if(!filteredProjects.length){
+    tbody.innerHTML="";
+    document.getElementById("crmEmpty").style.display="block";
+    return;
+  }
+  document.getElementById("crmEmpty").style.display="none";
+  tbody.innerHTML=filteredProjects.map(p=>`
+    <tr onclick="openModal('${p.id}')">
+      <td><div class="td-main">${p.entreprise||"—"}</div><div class="td-sub">${p.ville||"—"} · ${p.source_platform||"—"}</div></td>
+      <td>${(p.prenom||"")} ${(p.nom||"")}</td>
+      <td><span class="tag">${p.domaine||"—"}</span></td>
+      <td>${scoreRing(calcGlobal(p),42)}</td>
+      <td>${badge(p.statut||"nouveau")}</td>
+      <td style="color:var(--muted);font-family:monospace;font-size:11px">${p.date_detection||p.created_at?.split("T")[0]||"—"}</td>
+      <td><button class="btn btn-ghost" style="font-size:11px;padding:4px 10px" onclick="event.stopPropagation();openModal('${p.id}')">Voir →</button></td>
+    </tr>`).join("");
+}
+
+// ── Modal projet ──
+function openModal(id){
+  const p=allProjects.find(x=>x.id==id);
+  if(!p) return;
+  const g=calcGlobal(p);
+  document.getElementById("modalContent").innerHTML=`
+    <div class="modal-header">
+      <div>
+        <div class="modal-tag">${p.domaine||"—"} · ${p.source_platform||"—"}</div>
+        <div class="modal-title">${p.entreprise||"—"}</div>
+        <div class="modal-sub">${p.prenom||""} ${p.nom||""}</div>
+      </div>
+      <div style="display:flex;gap:12px;align-items:center">${scoreRing(g,56)}
+        <button class="modal-close" onclick="document.getElementById('modalOverlay').classList.remove('open')">✕</button>
+      </div>
+    </div>
+    <div class="info-grid">
+      ${[["📧 Email",p.email||"—"],["📱 Téléphone",p.telephone||"—"],["🌍 Ville",p.ville||"—"],["🌐 Site",p.site_web||"—"],["📅 Détecté le",p.date_detection||p.created_at?.split("T")[0]||"—"],["🔗 Source",p.source_url||"—"]].map(([l,v])=>`<div class="info-cell"><div class="info-label">${l}</div><div class="info-val">${v}</div></div>`).join("")}
+    </div>
+    <div class="scores-box">
+      <div class="scores-title">Scores IA — Gemini</div>
+      ${[["Innovation",p.score_innovation||5,"#22c55e"],["Potentiel marché",p.score_marche||5,"#3b82f6"],["Maturité",p.score_maturite||5,"#f97316"],["Recherche financement",p.score_financement||5,"#a855f7"]].map(([l,v,c])=>`
+      <div class="score-row">
+        <div class="score-label-row"><span>${l}</span><span style="color:${c};font-weight:700">${v}/10</span></div>
+        <div class="score-bar-bg"><div class="score-bar-fill" style="width:${v*10}%;background:${c}"></div></div>
+      </div>`).join("")}
+      ${p.resume_ia?`<div class="ai-resume">💡 ${p.resume_ia}</div>`:""}
+    </div>
+    <div class="status-box">
+      <div style="display:flex;gap:10px;align-items:center">${badge(p.statut||"nouveau")}<span style="font-size:12px;color:var(--muted)">Statut actuel</span></div>
+      ${p.notes?`<div class="notes-text">${p.notes}</div>`:""}
+      ${p.description?`<div class="notes-text" style="margin-top:8px;color:var(--muted)">${p.description.slice(0,300)}${p.description.length>300?"...":""}</div>`:""}
+    </div>
+    <div style="margin-bottom:16px">
+      <label style="font-size:11px;color:var(--muted);font-weight:700;letter-spacing:.5px;text-transform:uppercase;display:block;margin-bottom:6px">Changer le statut</label>
+      <select id="statusSelect" style="background:#080b12;border:1px solid var(--border);color:#e8eaf0;border-radius:8px;padding:9px 12px;font-size:13px;width:100%;font-family:inherit">
+        ${Object.entries(STATUSES).map(([k,s])=>`<option value="${k}" ${p.statut===k?"selected":""}>${s.label}</option>`).join("")}
+      </select>
+    </div>
+    <div class="modal-actions">
+      <button class="btn btn-accent" style="flex:2;padding:11px 0;font-size:13px" onclick="updateStatus('${p.id}')">💾 Sauvegarder statut</button>
+      <button class="btn-danger" onclick="deleteProject('${p.id}')">🗑 Supprimer</button>
+    </div>`;
+  document.getElementById("modalOverlay").classList.add("open");
+}
+
+async function updateStatus(id){
+  const statut=document.getElementById("statusSelect").value;
+  await sbFetch(`projects?id=eq.${id}`,{method:"PATCH",body:JSON.stringify({statut,updated_at:new Date().toISOString()})});
+  allProjects=allProjects.map(p=>p.id==id?{...p,statut}:p);
+  showToast("Statut mis à jour ✓","success");
+  document.getElementById("modalOverlay").classList.remove("open");
+  renderDashboard(); renderTable();
+}
+
+async function deleteProject(id){
+  if(!confirm("Supprimer ce projet ?")) return;
+  await sbFetch(`projects?id=eq.${id}`,{method:"DELETE"});
+  allProjects=allProjects.filter(p=>p.id!=id);
+  document.getElementById("modalOverlay").classList.remove("open");
+  showToast("Projet supprimé","success");
+  renderDashboard(); renderTable();
+}
+
+function closeModal(e){ if(e.target===document.getElementById("modalOverlay")) document.getElementById("modalOverlay").classList.remove("open"); }
+
+// ── Add project ──
+function setShowAdd(show){
+  if(show){
+    document.getElementById("addForm").innerHTML=buildForm();
+    document.getElementById("addOverlay").classList.add("open");
+  } else {
+    document.getElementById("addOverlay").classList.remove("open");
+  }
+}
+
+function buildForm(){
+  const sectors=["Agritech","Fintech","Edtech","Healthtech","Logistique","E-commerce","Énergie","Cleantech","SaaS B2B","Autre"];
+  const sources=["LinkedIn","Facebook","Twitter/X","Blog/Média","Incubateur","Site officiel","Recommandation","Autre"];
+  const inp=(l,k,t="text")=>`<div style="display:flex;flex-direction:column;gap:5px"><label style="font-size:10px;color:var(--muted);font-weight:700;letter-spacing:.5px;text-transform:uppercase">${l}</label><input type="${t}" id="f_${k}" style="background:#080b12;border:1px solid var(--border);color:#e8eaf0;border-radius:8px;padding:9px 12px;font-size:13px;outline:none;font-family:inherit"/></div>`;
+  const sel=(l,k,opts)=>`<div style="display:flex;flex-direction:column;gap:5px"><label style="font-size:10px;color:var(--muted);font-weight:700;letter-spacing:.5px;text-transform:uppercase">${l}</label><select id="f_${k}" style="background:#080b12;border:1px solid var(--border);color:#e8eaf0;border-radius:8px;padding:9px 12px;font-size:13px;font-family:inherit">${opts.map(o=>`<option>${o}</option>`).join("")}</select></div>`;
+  return `<div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:12px">
+    ${inp("Prénom","prenom")}${inp("Nom","nom")}${inp("Entreprise *","entreprise")}${sel("Domaine","domaine",sectors)}
+    ${inp("Email","email","email")}${inp("Téléphone","telephone")}${inp("Ville","ville")}${inp("Site web","site_web")}
+    ${sel("Source","source_platform",sources)}${inp("URL source","source_url")}
+  </div>
+  <div style="display:flex;flex-direction:column;gap:5px;margin-bottom:12px">
+    <label style="font-size:10px;color:var(--muted);font-weight:700;letter-spacing:.5px;text-transform:uppercase">Description</label>
+    <textarea id="f_description" rows="3" style="background:#080b12;border:1px solid var(--border);color:#e8eaf0;border-radius:8px;padding:9px 12px;font-size:13px;resize:vertical;font-family:inherit"></textarea>
+  </div>
+  <div style="display:flex;flex-direction:column;gap:5px;margin-bottom:16px">
+    <label style="font-size:10px;color:var(--muted);font-weight:700;letter-spacing:.5px;text-transform:uppercase">Notes internes</label>
+    <textarea id="f_notes" rows="2" style="background:#080b12;border:1px solid var(--border);color:#e8eaf0;border-radius:8px;padding:9px 12px;font-size:13px;resize:vertical;font-family:inherit"></textarea>
+  </div>
+  <div style="display:flex;gap:10px">
+    <button class="btn btn-accent" style="flex:1;padding:12px 0;font-size:14px" onclick="saveNewProject()">💾 Enregistrer + Score IA</button>
+    <button class="btn btn-ghost" style="flex:1;padding:12px 0" onclick="setShowAdd(false)">Annuler</button>
+  </div>`;
+}
+
+async function saveNewProject(){
+  const g=id=>document.getElementById("f_"+id)?.value||"";
+  const project={
+    prenom:g("prenom"),nom:g("nom"),entreprise:g("entreprise"),
+    domaine:g("domaine"),email:g("email"),telephone:g("telephone"),
+    ville:g("ville"),site_web:g("site_web"),source_platform:g("source_platform"),
+    source_url:g("source_url"),description:g("description"),notes:g("notes"),
+    date_detection:new Date().toISOString().split("T")[0],
+    score_innovation:5,score_marche:5,score_maturite:5,score_financement:5,
+    statut:"nouveau"
+  };
+  if(!project.entreprise){showToast("Le nom du projet est requis","error");return;}
+  showToast("Analyse Gemini en cours...","info");
+  try{
+    const res=await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=AQ.Ab8RN6JvmHNIm-SRbzlZW6AfsbHoEFKbpEvnbnTFB2mnJiLQgw`,{
+      method:"POST",headers:{"Content-Type":"application/json"},
+      body:JSON.stringify({contents:[{parts:[{text:`Analyse ce projet entrepreneurial en Afrique de l'Ouest et retourne UNIQUEMENT un JSON valide sans markdown:\nEntreprise: ${project.entreprise}\nSecteur: ${project.domaine}\nVille: ${project.ville}\nDescription: ${project.description}\n{"score_innovation":<0-10>,"score_marche":<0-10>,"score_maturite":<0-10>,"score_financement":<0-10>,"resume_ia":"<1 phrase>"}`}]}]})
+    });
+    const data=await res.json();
+    const text=data.candidates?.[0]?.content?.parts?.[0]?.text||"{}";
+    const scores=JSON.parse(text.replace(/```json|```/g,"").trim());
+    Object.assign(project,scores);
+  }catch(e){console.log("Gemini error",e);}
+  const saved=await sbFetch("projects",{method:"POST",body:JSON.stringify(project)});
+  if(Array.isArray(saved)&&saved[0]){
+    allProjects=[saved[0],...allProjects];
+    setShowAdd(false);
+    showToast("Projet ajouté et scoré ✓","success");
+    renderDashboard();renderTable();
+  }else{showToast("Erreur sauvegarde","error");}
+}
+
+function closeAdd(e){if(e.target===document.getElementById("addOverlay"))setShowAdd(false);}
+
+// ── Scan ──
+async function launchScan(){
+  const btn=document.getElementById("scanBtn");
+  const log=document.getElementById("scanLog");
+  btn.disabled=true;btn.textContent="⟳ Scan en cours...";
+  log.innerHTML='<span class="log-info">🚀 Lancement du scan sur Render...</span>\n';
+  try{
+    const res=await fetch(`${API}/scan`);
+    const data=await res.json();
+    log.innerHTML+=`<span class="log-ok">✅ Scan lancé en arrière-plan</span>\n`;
+    log.innerHTML+=`<span class="log-info">ℹ️ Le scan prend 2-5 minutes</span>\n`;
+    log.innerHTML+=`<span class="log-info">↻ Les nouveaux projets apparaîtront dans le CRM automatiquement</span>\n`;
+    setTimeout(()=>{loadProjects();log.innerHTML+=`<span class="log-ok">✓ CRM mis à jour</span>\n`;},30000);
+  }catch(e){
+    log.innerHTML+=`<span class="log-err">❌ Erreur: ${e.message}</span>\n`;
+  }
+  btn.disabled=false;btn.textContent="▶ Lancer le scan maintenant";
+}
+
+function renderSources(){
+  const sources=[
+    {name:"Flux RSS Médias Africains (8 sources)",status:"actif",freq:"/6h"},
+    {name:"Agence Ecofin",status:"actif",freq:"/6h"},
+    {name:"Financial Afrik",status:"actif",freq:"/6h"},
+    {name:"Jeune Afrique Business",status:"actif",freq:"/6h"},
+    {name:"CIPMEN Incubateur Bénin",status:"actif",freq:"/6h"},
+    {name:"Twitter/X via Nitter",status:"actif",freq:"/6h"},
+    {name:"LinkedIn Posts Publics",status:"bientot",freq:""},
+    {name:"Facebook Pages Publiques",status:"bientot",freq:""},
+  ];
+  document.getElementById("sourcesList").innerHTML=sources.map(s=>`
+    <div class="source-item">
+      <span style="font-size:12px;color:#e8eaf0">${s.name}</span>
+      <div style="display:flex;gap:8px;align-items:center">
+        ${s.freq?`<span style="font-size:11px;color:var(--muted)">${s.freq}</span>`:""}
+        <span class="source-status ${s.status==="actif"?"s-active":"s-soon"}">${s.status==="actif"?"ACTIF":"BIENTÔT"}</span>
+      </div>
+    </div>`).join("");
+}
+
+// ── Export CSV ──
+function exportCSV(type){
+  const cols=type==="prospection"
+    ?[["Prénom","prenom"],["Nom","nom"],["Entreprise","entreprise"],["Domaine","domaine"],["Téléphone","telephone"],["Email","email"],["Ville","ville"]]
+    :[["ID","id"],["Prénom","prenom"],["Nom","nom"],["Entreprise","entreprise"],["Domaine","domaine"],["Email","email"],["Téléphone","telephone"],["Ville","ville"],["Site","site_web"],["Source","source_platform"],["URL","source_url"],["Date","date_detection"],["Statut","statut"],["Innovation","score_innovation"],["Marché","score_marche"],["Maturité","score_maturite"],["Financement","score_financement"],["Score Global","_g"],["Résumé IA","resume_ia"],["Notes","notes"]];
+  const header=cols.map(([h])=>h).join(";");
+  const rows=allProjects.map(p=>cols.map(([,k])=>k==="_g"?calcGlobal(p):(p[k]||"")).join(";"));
+  const csv="\uFEFF"+[header,...rows].join("\n");
+  const a=Object.assign(document.createElement("a"),{
+    href:URL.createObjectURL(new Blob([csv],{type:"text/csv;charset=utf-8;"})),
+    download:type==="prospection"?"PC_Prospection.csv":"PC_CRM_Complet.csv"
+  });
+  a.click();
+  showToast(`Export ${type} téléchargé ✓`,"success");
+}
+
+// ── Toast ──
+function showToast(msg,type="success"){
+  const t=document.getElementById("toast");
+  const color=type==="error"?"#ef4444":type==="success"?"#22c55e":"#f97316";
+  t.style.borderColor=color+"66";
+  document.getElementById("toastIcon").style.color=color;
+  document.getElementById("toastIcon").textContent=type==="error"?"✕":type==="success"?"✓":"●";
+  document.getElementById("toastMsg").textContent=msg;
+  t.classList.add("show");
+  setTimeout(()=>t.classList.remove("show"),3500);
+}
+
+function copyApi(){navigator.clipboard.writeText("https://pitch-connect-intel.onrender.com");showToast("URL copiée ✓","success");}
+
+// ── Navigation ──
+function showPage(id,btn){
+  document.querySelectorAll(".page").forEach(p=>p.classList.remove("active"));
+  document.querySelectorAll(".nav-btn").forEach(b=>b.classList.remove("active"));
+  document.getElementById("page-"+id).classList.add("active");
+  if(btn) btn.classList.add("active");
+}
+
+// ── Init ──
+document.getElementById("dateLabel") && (document.getElementById("dateLabel").textContent=new Date().toLocaleDateString("fr-FR",{weekday:"long",day:"numeric",month:"long",year:"numeric"}));
+renderSources();
+loadProjects();
+</script>
+</body>
+</html>
+ENDOFFILE
+echo "Done"
