@@ -293,10 +293,8 @@ cat > /mnt/user-data/outputs/index.html << 'ENDOFFILE'
 
 <script>
 const API = "https://pitch-connect-intel.onrender.com";
-const SUPA_URL = "https://jyvkhihnnoopdoxnwjjx.supabase.co";
-const SUPA_KEY = window.SUPABASE_ANON_KEY || "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imp5dmtoaWhubm9vcGRveG53amp4Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODE1NDY2ODIsImV4cCI6MjA5NzEyMjY4Mn0.a0DW8Vkq0n4LfX6W57uIaJj4ymjd--xmlYgt2lMHrJQ";
 
-let allProjects = [];
+ let allProjects = [];
 let filteredProjects = [];
 
 const STATUSES = {
@@ -331,8 +329,8 @@ function scoreRing(val,size=42){
 
 // ── Supabase fetch ──
 async function sbFetch(path,opts={}){
-  const res=await fetch(`${SUPA_URL}/rest/v1/${path}`,{
-    headers:{apikey:SUPA_KEY,Authorization:`Bearer ${SUPA_KEY}`,"Content-Type":"application/json",Prefer:"return=representation",...(opts.headers||{})},
+  const res=await fetch(`${API}/${path}`,{
+    headers:{"Content-Type":"application/json",...(opts.headers||{})},
     ...opts
   });
   const text=await res.text();
